@@ -231,6 +231,8 @@ $(function(){
         }
         if(state === true){
             if(name !== "" && currenttype !== "" && taxadministration !== "" && id !== "" && countryselect!=="LÜTFEN ÜLKE SEÇİNİZ" && provinceselect !== "LÜTFEN ŞEHİR SEÇİNİZ" && districtselect !== "LÜTFEN İLÇE SEÇİNİZ" && neighbourhood !== "" && street !== "" && buildingnumber !== ""){
+                console.log('console:'+provinceselect);
+                console.log('console:'+districtselect);
                 $.post('../../settings.php',{
                     state:'logcurrent',
                     name:name,
@@ -248,7 +250,6 @@ $(function(){
                     street:street,
                     buildingnumber:buildingnumber,
                     apartmentnumber:apartmentnumber,
-                    buildingnumber:buildingnumber,
                     postcode:postcode
 
                 },function(data){
@@ -288,14 +289,10 @@ $(function(){
                 }
             }
     });
-    $(".dropdownadressform").click(function(){
-        $(".formadress").slideToggle(1000); 
-        $(this).css({border:'none'});
-        $(this).css({backgroundColor:'rgb(142, 208, 230,0.2)'});
-    });
     $("#provinceselect").change(function(){
         var selectedProvince = $(this).val();
         var select = $("#districtselect");
+        select.empty();
         var defaultoption = $("<option selected></option>").attr('id',"LÜTFEN İLÇE SEÇİNİZ").text("LÜTFEN İLÇE SEÇİNİZ");
         select.append(defaultoption);
         $.getJSON('../../JSON/ilceler.json',function(data){
@@ -468,13 +465,17 @@ $(function(){
 
                 // İlçeleri yüklemek için sehirler.json dosyasının tam yüklenmesini bekler.
                 $.getJSON('../../JSON/ilceler.json', function(data) {
+                    console.log('güncel il'+provinceselect_old);
                     var select = $("#districtselect");
                     $.each(data, function(index, district) {
                         var option = $("<option></option>").text(district.ilce_adi).val(district.ilce_adi);
                         if (districtselect_old.toLowerCase() === district.ilce_adi.toLowerCase()) {
                             option.prop("selected", true);
                         }
-                        select.append(option);
+                        if(provinceselect_old.toLowerCase() === district.sehir_adi.toLowerCase()){
+                            console.log(district.ilce_adi);
+                            select.append(option);
+                        }
                     });
                 });
 
@@ -554,6 +555,7 @@ $(function(){
                                                         apartmennumber:apartmentnumber,
                                                         postcode:postcode
                                                     },function(data){
+                                                        console.log('email:'+email);
                                                         console.log(data);
                                                         if(data == true){
                                                             location.reload();
@@ -719,7 +721,7 @@ $(function(){
                <thead class='table-row-sticky'>
                     <th class='table-row-th'>İSİM/ÜNVAN</th>
                     <th class='table-row-th'>CARİ TİPİ</th>
-                    <th class='table-row-th'>HESAP (₺)</th>
+                    <th class='table-row-th'>BORÇ (₺)</th>
                     <th class='table-row-th'>TEL</th>
                     <th class='table-row-th'>TARİH</th>
                 </thead>

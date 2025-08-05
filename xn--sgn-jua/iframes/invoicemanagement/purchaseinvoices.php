@@ -15,6 +15,7 @@ $main_css_version = filemtime('../../css/main.css');
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="../../jscript/app.js"></script>
+    <script src="../../jscript/classes.js"></script>
 </head>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap');
@@ -103,6 +104,7 @@ select[data-group='whichcash']{
         var productdata; 
         var paystate = 'true';
 
+        const fix = new Fix();
         $('#checkboxinput').click();
 
         $('#cancel').click(function(){
@@ -266,15 +268,33 @@ select[data-group='whichcash']{
                 productdata.forEach(function(data){
                     if(listvalue == data['barkod']){
                       mainparent.find('td').eq(1).find('input').val(data['productname'])
-                      mainparent.find('td').eq(4).find('input').val(data['saleprice'])
+                      mainparent.find('td').eq(4).find('input').val(data['purchaseprice'])
                       mainparent.find('td').eq(5).find('input').val(data['kdvselect'])
                       ul.empty();
                     }
 
                 });
             });
+            
+
         });
         $('#log').click(function(){
+            var count = $('.tablebox .tablealtbox').length;
+            //console.log('Toplam satır sayısı: ' + count);
+
+            // Her .tablealtbox için sırayla dön
+            var totalPrice = 0;
+            $('.tablebox .tablealtbox').each(function(index) {
+
+                console.log('Satır: ' + (index + 1));
+                
+                var piece = $(this).children().eq(1).children().eq(2).children().val();
+                var price = $(this).children().eq(1).children().eq(4).children().val();
+                var value = piece * price;
+                totalPrice = totalPrice + value;
+                console.log(totalPrice);
+
+            });
             var productlistlength = $('.tablebox').children().length;
             productlistlength --;
             var control;
@@ -286,7 +306,7 @@ select[data-group='whichcash']{
                 id = $(".tablebox").children().eq(i+1).attr('data-group');
                 var customer = $('#customer').val();
                 var receiptnumber = $('#receiptnumber').val();
-                var payPrice = $('#pay-price').val();
+                var payPrice = fix.getPrice('#pay-price');
                 var taxdate = $('#datepicker').val();
                 var taxclock = $('#taxclock').val();
                 var explanation = $('#explanation').val();
@@ -328,6 +348,7 @@ select[data-group='whichcash']{
             }else{
                 $("#receiptnumber").css({'border':'1px solid gray'});
             }
+            //ÖDEME YAPILMIŞ MI ?
             if(paystate == 'true'){
                 cash = $('#cash').val();
                 if(payPrice == ''){
@@ -340,6 +361,11 @@ select[data-group='whichcash']{
             }else if(paystate == 'false'){
                 cash = false;
             }
+            if(paystate == 'true' && totalPrice < payPrice){
+                window.alert('ÖDENEN TUTAR ÖDENMESİ GEREKEN TOPLAM TUTARIN ÜSTÜNDE OLAMAZ');
+                return
+            }
+            // EĞER ÖDEME YAPILDIYSA 'cash' kasa ve 'payPrice' ÖDENEN TUTAR DÖNER
             if(inputcontrol == true && customer != '' && receiptnumber != ''){
                 $.post('../../settings.php',{
                     state:'purchaseinvoicelog',
@@ -361,6 +387,9 @@ select[data-group='whichcash']{
             }else{
                 console.log('false');
             }
+
+            
+
         });
         $('#checkboxinput').click(function(){
             if(paystate === 'true'){
@@ -458,9 +487,10 @@ select[data-group='whichcash']{
             var taxnumber = $('#'+comeList).children().eq(1).text();
             var price = $('#'+comeList).children().eq(3).text();
             price = price.replace("₺", "");
-            var cash = $('#page-pay-select-cash').val();
 
+            var cash = $('#page-pay-select-cash').val();
             var payedprice = $('#page-pay-input-payed-price').val();
+            
             if(payedprice == ''){
                 $('#page-pay-input-payed-price').css({border:'1px solid red'});
             }else{
@@ -535,7 +565,7 @@ select[data-group='whichcash']{
                         <div class='pay-altbox'>
                             <div class='pay-price-topbox'>
                                 <!--<label class='label' for=''>ÖDENEN TUTAR</label>-->
-                                <input type='text' class='input'id='pay-price' placeholder='ÖDENEN TUTAR'>
+                                <input type='text' class='input'id='pay-price' placeholder='ÖDENEN TUTAR' data-group="price">
                             </div>
                             <select name="currency" id="cash" class="input" data-group='whichcash'>
                             </select>
@@ -632,34 +662,12 @@ select[data-group='whichcash']{
 
 
                                         echo "<td class='table-td'>";
-                                             if($data['paystate'] == true){
-                                                $payedPrice = explode('&',$data['paystate']);
-                                                $piece = explode(',',$data['piece']);
-                                                $unitprice = explode(',',$data['unitprice']);
-                                                $count = count($unitprice);
-                                                
-                                                $payState = 0;
-                                                for($i = 0;$i < $count;$i++){
-                                                    // echo 's';
-                                                    // echo $piece[$i];
-                                                    // echo '::';
-                                                    // echo $unitprice[$i];
-                                                    $price = intval($piece[$i]) * intval($unitprice[$i]);
-                                                    $payState = $payState + $price;
-                                                }
-                                                 
-                                                // echo $payedPrice[2].':';
-                                                // echo $payState;
-                                                 if($payState <= $payedPrice[2]){
-                                                    echo "<i class='fa-regular fa-circle-check' style='color: #179b45;'></i>";
-                                                 }else if($payState > $payedPrice[2]){
+                                             if($data['debt'] > 0 ){
                                                     echo "<i class='fa-solid fa-clock-rotate-left' style='color: #FFD43B;'></i> ";
-                                                    echo ' '.intval($payState) - intval($payedPrice[2]).'₺';
-                                                 }
+                                                    echo $data['debt'].'₺';
                                                 
-                                            }else if($data['paystate'] == false){
-                                                echo "<i class='fa-solid fa-clock-rotate-left' style='color: #FFD43B;'></i> ";
-                                                echo intval($data['piece']) * intval($data['unitprice']).'₺';
+                                            }else if($data['debt'] == 0){
+                                                echo "<i class='fa-regular fa-circle-check' style='color: #179b45;'></i>";
                                             }
                                         echo "</td>";
 

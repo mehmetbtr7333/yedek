@@ -10,26 +10,13 @@ $main_css_version = filemtime('../../css/main.css');  // Dosyanın son değişti
     <link rel="stylesheet" href="../../css/main.css?v=<?php echo $main_css_version; ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="../../jscript/app.js"></script>
+    <script src="../../jscript/classes.js"></script>
 </head>
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&family=PT+Sans+Narrow:wght@400;700&family=Tomorrow:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
     @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto+Condensed:wght@209&display=swap');
-    .dropdownadressform{
-        margin-top: 10px;
-        margin-right: 10px;
-        margin-left: 10px;
-        padding: 10px;
-        border-radius: 6px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background-color: rgb(142, 208, 230,0.2);
-        cursor: pointer;
-        border:none;
-    }
-    .dropdownadressform:hover{
-        background-color: rgb(142, 208, 230,0.6);
-    }
+
     .inputbox[data-grup='1']{
         max-width: 200px;
         height: 100%;
@@ -137,17 +124,13 @@ $(function(){
     var editState = false;
     var deleteState;
     
-     function eşitGenişlik() {
+    const fix = new Fix();
+
+    function eşitGenişlik() {
         var divGenişlik = $('.inputbox').outerWidth();
         $('.ticketlist').width(divGenişlik);
-      }
+    }
     $(window).resize(eşitGenişlik);
-    $(".dropdownadressform").click(function(){
-        $(".formadress").slideToggle(1000); 
-        $(this).css({border:'none'});
-        $(this).css({backgroundColor:'rgb(142, 208, 230,0.2)'});
-        
-    });
     $(".newcurrent").click(function(){
         $(".addcurrentcontainer").css({display:'flex'});
         $("#log").css({display:'block'});
@@ -156,16 +139,11 @@ $(function(){
         $("#barkod").val("");
         $("#ticket").val("");
         $("#origin").val("");
-        $("#unit").val("");
+        $("#unit").val("ADET");
         $("#repositıory").val("");
         $("#explanation").val("");
         $("#purchaseprice").val("");
         $("#saleprice").val("");
-        $("#purchasemoneyunit").val("");
-        $("#salemoneyunit").val("");
-        $("#kdvselect").val("");
-        $("#salekdv").val("");
-        $("#purchasekdv").val("");
         changeState = false;
     });
     $(".fa-rectangle-xmark").click(function(){
@@ -182,13 +160,16 @@ $(function(){
         $("#ticketbigbox").css({borderBottomLeftRadius:'0px'});
         $("#ticketbigbox").css({borderBottomRightRadius:'0px'});
         var ticketvalue = $("#ticket").val();
+
         $.post('../../settings.php',{
             state:'looktickets',
             ticketvalue:ticketvalue
         },function(data){
+
             var listbox = $("#ticketlist");
             listbox.empty();
             var result = JSON.parse(data);
+
             if(result.length == 0){
                 var list = $("<li></li>").attr('id',ticketvalue).attr('class','newticket').text("YENİ ETİKET("+ticketvalue+")");
                 listbox.append(list);
@@ -199,9 +180,9 @@ $(function(){
                 });
             }
             
-            });
         });
-        $('#ticketlist').on('click','.newticket',function(){
+    });
+    $('#ticketlist').on('click','.newticket',function(){
             var ticketvalue = $(this).attr('id');
             $.post('../../settings.php',{
                 state:'logticket',
@@ -225,18 +206,15 @@ $(function(){
                         $("#ticketbigbox").css({borderRadius:'5px'});
                         ticketArray.push(ticketvalue);
                     }
-                    console.log(ticketArray);
                 }
             });
-        });
-        $("#ticketlist").on('click',"li[data-grup='ticketlog']",function(){
+    });
+    $("#ticketlist").on('click',"li[data-grup='ticketlog']",function(){
             var ticketvalue = $(this).attr('id');
             $("#ticketlist").css({display:'none'});
             if(ticketArray.includes(ticketvalue)){
                 
             }else{
-                console.log(ticketvalue)
-                console.log(ticketArray.includes(ticketvalue))
                 var addnewlist = $("<div></div>").attr('class','not').attr('data-grup',ticketvalue).text(ticketvalue);
                 var newlistclose = $("<div></div>").attr('class','notdelete').attr('data-grup',ticketvalue);
                 var icon = $("<i></i>").attr('class','fa-regular fa-circle-xmark');
@@ -250,18 +228,14 @@ $(function(){
                 $(".ticketinput").css({border:'none'});
                 ticketArray.push(ticketvalue);
             }
-            console.log(ticketArray);
-        });
+    });
     $("#ticketbigbox").on("click", ".notdelete", function(){
         var deleteItems = $(this).attr('data-grup');
-        console.log(deleteItems);
         $(".not[data-grup='" + deleteItems + "']").remove();
         $(".ticketinput").css({border:'none'});
         $(".ticketinput").css({outline:'none'});
         ticketArray = ticketArray.filter(item => item !== deleteItems);
-        console.log(ticketArray)
     });
-
     $("#ticket").focus(function(){
         $(this).css({border:'border:1px solid gray'});
         $(this).css({outline:'none'});
@@ -286,11 +260,12 @@ $(function(){
         var unit = $("#unit").val();
         var repositıory= $("#repositıory").val();
         var explanation = $("#explanation").val();
-        var purchaseprice = $("#purchaseprice").val();
-        var saleprice= $("#saleprice").val();
+        var purchaseprice = fix.getPrice('#purchaseprice');
+        var saleprice = fix.getPrice('#saleprice');
         var purchasemoneyunit = $("#purchasemoneyunit").val();
         var salemoneyunit = $("#salemoneyunit").val();
         var kdvselect = $("#kdvselect").val();
+        console.log(kdvselect);
         var ötv = $("#ötv").val();
         var öiv = $("#öiv").val();
         var salekdv = $("#salekdv").val();
@@ -347,7 +322,6 @@ $(function(){
             }
         }
         if(productname != '' && barkod != '' && purchaseprice != '' && saleprice != ''){
-            console.log('selm');
             $.post('../../settings.php',{
                 state:'incomelog',
                 productname:productname,
@@ -367,7 +341,6 @@ $(function(){
                 salekdv:salekdv,
                 purchasekdv:purchasekdv
             },function(data){
-                console.log(data);
                if(data == 1){
                    location.reload();
                } 
@@ -376,7 +349,6 @@ $(function(){
         
     });
     $("#delete").click(function(){
-        console.log('Silme durumu'+deleteState);
         if(deleteState == true){
             $(".deletbigbox").css({display:'block'});
         }else if(deleteState == false){
@@ -398,7 +370,6 @@ $(function(){
         incomeArray.forEach(function(data){
             var data = $('#'+data).children().eq(1).text();
             barkods.push(data);
-            console.log(barkods);
         });
         var lengt = incomeArray.length;
         if(incomeArray.length == 0){
@@ -424,7 +395,6 @@ $(function(){
                 barkods:barkods
             },function(data){
                 deleteState = data;
-                console.log(data);
             });
         }
         
@@ -442,8 +412,7 @@ $(function(){
                    location.reload(); 
                 }
             });
-    });
-    
+    });   
     $("#edit").click(function(){
         changeState = true;
         $(".addcurrentcontainer").css({display:'flex'});
@@ -458,10 +427,10 @@ $(function(){
              
              var productname_old = jsondata[0]['productname'];
              var barkod_old = jsondata[0]['barkod'];
-             var ticket_old = jsondata[0]['productname'];
+             var ticket_old = jsondata[0]['ticket_old'];
              var origin_old = jsondata[0]['origin'];
              var unit_old = jsondata[0]['unit'];
-             var repositıory_old = jsondata[0]['productname'];
+             var repositıory_old = jsondata[0]['repository'];
              var explanation_old = jsondata[0]['explanation'];
              var purchaseprice_old = jsondata[0]['purchaseprice'];
              var saleprice_old = jsondata[0]['saleprice'];
@@ -480,8 +449,8 @@ $(function(){
              $("#unit").val(unit_old);
              $("#repositıory").val(repositıory_old);
              $("#explanation").val(explanation_old);
-             $("#purchaseprice").val(purchaseprice_old);
-             $("#saleprice").val(saleprice_old);
+             $("#purchaseprice").val(fix.printPrice(purchaseprice_old));
+             $("#saleprice").val(fix.printPrice(saleprice_old));
              $("#purchasemoneyunit").val(purchasemoneyunit_old);
              $("#salemoneyunit").val(salemoneyunit_old);
              $("#kdvselect").val(kdvselect_old);
@@ -490,9 +459,6 @@ $(function(){
              $("#salekdv").val(salekdv_old);
              $("#purchasekdv").val(purchasekdv_old);
 
-             
-             
-            console.log(data);$("#productname").val();
              
             $(".form input, .form select").on('keyup change',function(){
                 if(changeState == true){
@@ -504,17 +470,29 @@ $(function(){
                      var unit = $("#unit").val();
                      var repositıory = $("#repositıory").val();
                      var explanation = $("#explanation").val();
-                     var purchaseprice = $("#purchaseprice").val();
-                     var saleprice = $("#saleprice").val();
+                     var purchaseprice = fix.getPrice("#purchaseprice");
+                     var saleprice = fix.getPrice("#saleprice");
                      var purchasemoneyunit = $("#purchasemoneyunit").val();
                      var salemoneyunit = $("#salemoneyunit").val();
                      var kdvselect = $("#kdvselect").val();
                      var ötv = $("#ötv").val();
+                     
                      var öiv = $("#öiv").val();
                      var salekdv = $("#salekdv").val();
                      var purchasekdv = $("#purchasekdv").val();
-                    
-                     if(productname != productname_old || barkod != barkod_old || ticket != ticket_old || origin!=origin_old || unit != unit_old || repositıory!= repositıory_old || explanation != explanation_old || purchaseprice != purchaseprice_old || saleprice != saleprice_old || purchasemoneyunit != purchasemoneyunit_old || salemoneyunit != salemoneyunit_old || kdvselect != kdvselect_old || ötv != ötv_old || öiv != öiv_old|| salekdv != salekdv_old || purchasekdv != purchasekdv_old){
+                     if(kdvselect == null){
+                        kdvselect = 0;
+                     }
+                     if(ötv_old == undefined){
+                        ötv_old = false;
+                     }
+                     if(öiv_old == undefined){
+                        öiv_old = false;
+                     }
+                    if(unit == null){
+                        unit = false;
+                    }
+                     if(productname != productname_old || barkod != barkod_old || ticket != ticket_old || origin!=origin_old || unit != unit_old || repositıory!= repositıory_old || explanation != explanation_old || purchaseprice != purchaseprice_old || saleprice != saleprice_old || purchasemoneyunit != purchasemoneyunit_old || salemoneyunit != salemoneyunit_old || kdvselect != kdvselect_old || ötv != ötv_old || öiv != öiv_old || salekdv != salekdv_old || purchasekdv != purchasekdv_old){
                         $("#editbutton").css({backgroundColor:'cadetblue',cursor:'pointer'});
                          editState = true;
                      }else{
@@ -534,8 +512,9 @@ $(function(){
         var unit = $("#unit").val();
         var repositıory = $("#repositıory").val();
         var explanation = $("#explanation").val();
-        var purchaseprice = $("#purchaseprice").val();
-        var saleprice = $("#saleprice").val();
+        var purchaseprice = fix.getPrice("#purchaseprice");
+        var saleprice = fix.getPrice("#saleprice");
+        console.log('alış fiyatı'+purchaseprice);
         var purchasemoneyunit = $("#purchasemoneyunit").val();
         var salemoneyunit = $("#salemoneyunit").val();
         var kdvselect = $("#kdvselect").val();
@@ -545,7 +524,7 @@ $(function(){
         var purchasekdv = $("#purchasekdv").val();
         if(editState == true){
             $.post('../../settings.php',{
-                state:'incomeChange',
+                state:'stokChange',
                 table:'income',
                 id:incomeArray,
                 productname:productname,
@@ -575,6 +554,7 @@ $(function(){
     $('#delete_false').click(function(){
         $('.deletfalsebigbox').css({display:'none'});
     });
+    
 });    
 </script>
 <body>
@@ -616,9 +596,9 @@ $(function(){
                            <div class="inputbox">
                                 <label for="unit" class="label">STOK SAKLAMA BİRİMİ</label>
                                <select class="input" id="unit">
-                                   <option selected>₺ TL</option>
-                                   <option>$ USD</option>
-                                   <option>€ EURO</option>
+                                   <option selected>ADET</option>
+                                   <option>KG</option>
+                                   <option>LT</option>
                                    
                                </select>
                            </div>
@@ -635,8 +615,8 @@ $(function(){
                        </div>
                    </div>
                    <div class="dropdownadressform">
-                       <a>FİYATLANDIRMA</a>
-                       <i class="fa-solid fa-circle-down"></i>
+                       <a class="dropdownadressformTicket">FİYATLANDIRMA</a>
+                       <i class="fa-solid fa-square-caret-down"></i>
                    </div>
                    <div class="formadress">
                        <div class="maininputbox" >
@@ -649,7 +629,7 @@ $(function(){
                            </div>
                            <div class="inputbox" >
                                <label for="purchaseprice" class="label">ALIŞ FİYATI</label>
-                               <input type="text" class="input" id="purchaseprice">
+                               <input type="text" class="input" id="purchaseprice" data-group="price">
                            </div>
                            <div class="inputbox">
                                <label for="purchasemoneyunit" class="label">PARA BİRİMİ</label>
@@ -670,7 +650,7 @@ $(function(){
                            </div>
                            <div class="inputbox">
                                <label for="saleprice" class="label">SATIŞ FİYATI</label>
-                               <input type="text" class="input" id="saleprice">
+                               <input type="text" class="input" id="saleprice" data-group="price">
                            </div>
                            <div class="inputbox" >
                                <label for="salemoneyunit" class="label">PARA BİRİMİ</label>

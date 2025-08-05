@@ -706,7 +706,7 @@ select[data-group='whichcash']{
                         <div class='pay-altbox'>
                             <div class='pay-price-topbox'>
                                 <!--<label class='label' for=''>ÖDENEN TUTAR</label>-->
-                                <input type='text' class='input'id='pay-price' placeholder='ÖDENEN TUTAR'>
+                                <input type='text' class='input'id='pay-price' placeholder='ÖDENEN TUTAR' data-group="price">
                             </div>
                             <select name="currency" id="cash" class="input" data-group='whichcash'>
                             </select>
@@ -802,36 +802,12 @@ select[data-group='whichcash']{
                                         echo "<td class='table-td' id='".$data['invoicestate']."'style='padding:10px;'>".$data['invoicestate']."</td>";
 
                                         echo "<td class='table-td'>";
-                                             if($data['paystate'] == true){
-                                                $payedPrice = explode('&',$data['paystate']);
-                                                $piece = explode(',',$data['piece']);
-                                                $unitprice = explode(',',$data['unitprice']);
-                                                $count = count($unitprice);
+                                            if($data['debt'] > 0 ){
+                                                    echo "<i class='fa-solid fa-clock-rotate-left' style='color: #FFD43B;'></i> ";
+                                                    echo $data['debt'].'₺';
                                                 
-                                                $payState = 0;
-                                                for($i = 0;$i < $count;$i++){
-                                                    // echo 's';
-                                                    // echo $piece[$i];
-                                                    // echo '::';
-                                                    // echo $unitprice[$i];
-                                                    $price = intval($piece[$i]) * intval($unitprice[$i]);
-                                                    $payState = $payState + $price;
-                                                }
-                                                 
-                                                // echo $payedPrice[2].':';
-                                                // echo $payState;
-                                                 if($payState <= $payedPrice[2]){
-                                                    echo "<i class='fa-regular fa-circle-check' id=".$payedPrice[2]." style='color: #179b45;'></i>";
-                                                 }else if($payState > $payedPrice[2]){
-                                                    echo "<i class='fa-solid fa-clock-rotate-left' id=".$payedPrice[2]." style='color: #FFD43B;'></i> ";
-                                                    echo "<div id='".intval($payState) - intval($payedPrice[2])."'>";
-                                                    echo ' '.intval($payState) - intval($payedPrice[2]).'₺';
-                                                    echo '</div>';
-                                                 }
-                                                
-                                            }else if($data['paystate'] == false){
-                                                echo "<i class='fa-solid fa-clock-rotate-left' style='color: #FFD43B;'></i> ";
-                                                echo intval($data['piece']) * intval($data['unitprice']).'₺';
+                                            }else if($data['debt'] == 0){
+                                                echo "<i class='fa-regular fa-circle-check' style='color: #179b45;'></i>";
                                             }
                                         echo "</td>";
 

@@ -465,8 +465,62 @@ error_reporting(E_ALL);
             } catch (PDOException $e) {
                 echo "Hata: " . $e->getMessage();
             }
+    }else if($_POST['state'] == 'stokChange'){
+        $id = implode(',',$_POST['id']); // Bu id ile hangi veriyi güncelleyeceğimizi belirleyeceğiz
+
+        $table = $_POST['table'];
+        
+        $productname= $_POST['productname'];
+        $barkod = $_POST['barkod'];
+        $ticket = $_POST['ticket'];
+        $origin = $_POST['origin'];
+        $unit = $_POST['unit'];
+        $repositıory = $_POST['repositıory'];
+
+        $explanation = $_POST['explanation'];
+        $purchaseprice = $_POST['purchaseprice'];
+        $saleprice = $_POST['saleprice'];
+        $purchasemoneyunit = $_POST['purchasemoneyunit'];
+        $salemoneyunit = $_POST['salemoneyunit'];
+        $kdvselect = $_POST['kdvselect'];
+        $ötv = $_POST['ötv'];
+        $öiv = $_POST['öiv'];
+        $salekdv = $_POST['salekdv'];
+        $purchasekdv = $_POST['purchasekdv'];
+
+        $query = "UPDATE income SET 
+            productname = ?,
+            barkod = ?,
+            ticket = ?,
+            origin = ?,
+            unit = ?,
+            repository = ?,
+            explanation = ?,
+            purchaseprice = ?,
+            saleprice = ?,
+            purchasemoneyunit = ?,
+            salemoneyunit = ?,
+            kdvselect = ?,
+            otv = ?,
+            oiv = ?,
+            salekdv = ?,
+            purchasekdv = ?
+            WHERE id = ?";
+        $sql = $db->prepare($query);
+        if($sql->execute([$productname,$barkod,$ticket,$origin,$unit,$repositıory,$explanation,$purchaseprice,$saleprice,$purchasemoneyunit,$salemoneyunit,$kdvselect,$ötv,$öiv,$salekdv,$purchasekdv,$id])){
+            echo true;
+        }else{
+            echo false;
+        }
+        
+
+
+
+
+
     }else if($_POST['state'] == 'saleinvoicelog'){
         $paystate = $_POST['paystate'];
+
         $cash = $_POST['cash'];
         $payPrice = $_POST['payPrice'];
 
@@ -485,24 +539,45 @@ error_reporting(E_ALL);
         $kdvrate = null;
         $kdv = null;
 
-        $query = "SELECT * FROM income";
-        $stocksdata = $db->query($query);
+        $totalPrice = 0;
+        $barkod = $productname = $piece = $until = $untilprice = $kdvrate = $kdv = ""; // tüm alanları başlat
+        
+        
 
-        foreach($list as $data){            
-            $barkod = $barkod.$data['barkod'].',';
+        foreach($list as $data){  
+            // 1️⃣ Her satır için fiyat = adet * birim fiyat
+            $adet = intval($data['piece']);
+            $birimFiyat = floatval($data['untilprice']);
+            $araToplam = $adet * $birimFiyat;
+            $totalPrice += $araToplam;
+            
+            // 2️⃣stok güncelleme kısmı
+            $query = "SELECT * FROM income";
+            $stmt = $db->query($query);  // PDOStatement objesi döner
+            $stocksdata = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
             foreach($stocksdata as $stockdata){
-                if($stockdata['barkod'] == $data['barkod']){
-                    $totalpiece = intval($stockdata['piece']) - intval($data['piece']);
+                if ((string)$stockdata['barkod'] === (string)$data['barkod']) {
+                    $bulundu = true;
+
+                    $barkod = (string)$stockdata['barkod'];
+                    $stokAdet = intval($stockdata['piece']);
+                    $guncelAdet = $stokAdet - $adet;
 
                     $updatequery = "UPDATE income SET piece = ? WHERE barkod = ?";
                     $update = $db->prepare($updatequery);
-                    $dbbarkod = $data['barkod'];
-                    if(!$update->execute([$totalpiece,$dbbarkod])){
-                        echo 'false';
-                    }
-                    
+                    $update->execute([$guncelAdet, $data['barkod']]);
+                    //$stocksdata[$barkod]['piece'] = $guncelAdet;
+                    //echo 'yeni değer'.$stocksdata[$barkod]['piece'].'/';
+                    break; // eşleşen bulundu, döngüden çık
                 }
             }
+
+            if (!$bulundu) {
+                echo "<span style='color:red'>STOKTA BU BARKOD YOK: {$data['barkod']}</span><br>";
+            }
+            // 3️⃣ Diğer alanları birleştir (virgüllü hale getirmek için)
+            $barkod = $barkod.$data['barkod'].',';
             $productname = $productname.$data['productname'].',';
             $piece = $piece.$data['piece'].',';
             $until = $until.$data['until'].',';
@@ -526,25 +601,17 @@ error_reporting(E_ALL);
             $date = $tarih."/".$ay."/".$yil." | ".$saat;
 
             $state = 'TASLAK';
+
             if($paystate == 'true'){
                 $totalcash = false;
-                $paystate = $date.'&'.$cash.'&'.$payPrice;
-                $piecearray = explode(',',$piece);
-                $untilpricearray = explode(',',$untilprice);
-                $paycount = count($piecearray);
-                $pay = 0;
-                for($i=0;$i<$paycount;$i++){
-                    $nowpay = intval($piecearray[$i]) * intval($untilpricearray[$i]);
-                    $pay = $pay + $nowpay;
-                }
-
-                $sql = "INSERT INTO saleinvoices(user,date,invoicestate,paystate,customer,taxnumber,taxdate,taxclock,explanation,barkod,productname,piece,unit,
+                $debt = (int) $totalPrice - (int) $payPrice;
+                $sql = "INSERT INTO saleinvoices(user,date,invoicestate,debt,customer,taxnumber,taxdate,taxclock,explanation,barkod,productname,piece,unit,
                 unitprice,kdvrate,kdv) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
                 $add = $db->prepare($sql);
                 $add->bindparam(1,$user);
                 $add->bindparam(2,$date);
                 $add->bindparam(3,$state);
-                $add->bindParam(4,$paystate);
+                $add->bindParam(4,$debt);
                 $add->bindparam(5,$customer);
                 $add->bindparam(6,$receiptnumber);
                 $add->bindparam(7,$taxdate);
@@ -559,9 +626,11 @@ error_reporting(E_ALL);
                 $add->bindparam(16,$kdv);
                 if($add->execute()) {
                     $datasql = "SELECT * FROM cashes";
-                    $datacurrents = "SELECT * FROM  currents";
                     $datas = $db->query($datasql);
+                    //cariler çekildi
+                    $datacurrents = "SELECT * FROM  currents";
                     $currents = $db->query($datacurrents);
+
                     foreach($datas as $data){
                         if($data['cashname'] == $cash){
                             $totalcash = $data['cashtotal'];
@@ -571,19 +640,16 @@ error_reporting(E_ALL);
                     $piecearray = explode($piece,',');
                     $untilpricearray = explode($untilprice,',');
                     $arraycount = count($piecearray);
-                    for($i = 0;$i < $arraycount;$i++){
-                        $price = intval($piece[$i]) * intval($untilpricearray[$i]);
-                        $totalcash = intval($totalcash) + $price;
-                    }
                     
+                    $newcash = $totalcash + $payPrice;
                     $updatSql = "UPDATE cashes SET cashtotal = ? WHERE cashname = ?";
                     $update = $db->prepare($updatSql);
-                    if($update->execute([$totalcash,$cash])){
-                        if($payPrice < $pay){
+                    if($update->execute([$newcash,$cash])){
+                        if($debt > 0){
                             $customer = explode(' - ', $customer);
                             $customer = trim($customer[1]);
 
-                            $debt = intval($pay) - intval($payPrice);
+                            // $debt = intval($pay) - intval($payPrice);
                             $currentsdebt= '';
 
                             foreach($currents as $current){
@@ -677,7 +743,9 @@ error_reporting(E_ALL);
 
                
     }else if($_POST['state'] == 'purchaseinvoicelog'){
+        //ÖDEME DURUMU
         $paystate = $_POST['paystate'];
+        
         $cash = $_POST['cash'];
         $payPrice = $_POST['payPrice'];
 
@@ -696,29 +764,60 @@ error_reporting(E_ALL);
         $kdvrate = null;
         $kdv = null;
 
-        $query = "SELECT * FROM income";
-        $stocksdata = $db->query($query);
-        foreach($list as $data){
-            foreach($stocksdata as $stockdata){
-                if($stockdata['barkod'] == $data['barkod']){
-                    $totalpiece = intval($stockdata['piece']) + intval($data['piece']);
+        //BU ALIŞ İÇİN SATICININ ÖDEMESİ GEREKEN PARA MİKTARI YAZILCAK
+        $totalPrice = 0;
+        
+        //ALIŞI YAPILCAK ÜRÜNLERİ DÖNGÜYE SOK
+        //print_r($list);
+
+        $totalPrice = 0; // toplam fiyatı burada başlat
+        $barkod = $productname = $piece = $until = $untilprice = $kdvrate = $kdv = ""; // tüm alanları başlat
+
+        foreach($list as $data) {
+
+            // 1️⃣ Her satır için fiyat = adet * birim fiyat
+            $adet = intval($data['piece']);
+            $birimFiyat = floatval($data['untilprice']);
+            $araToplam = $adet * $birimFiyat;
+            $totalPrice += $araToplam;
+
+            // 2️⃣stok güncelleme kısmı
+            $bulundu = false;
+            //print_r($stocksdata);
+            $query = "SELECT * FROM income";
+            $stmt = $db->query($query);  // PDOStatement objesi döner
+            $stocksdata = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach($stocksdata as $stockdata) {
+                if ((string)$stockdata['barkod'] === (string)$data['barkod']) {
+                    $bulundu = true;
+
+                    $barkod = (string)$stockdata['barkod'];
+                    $stokAdet = intval($stockdata['piece']);
+                    $guncelAdet = $stokAdet + $adet;
 
                     $updatequery = "UPDATE income SET piece = ? WHERE barkod = ?";
                     $update = $db->prepare($updatequery);
-                    $dbbarkod = $data['barkod'];
-                    if($update->execute([$totalpiece,$dbbarkod])){
-                    }
-                    
+                    $update->execute([$guncelAdet, $data['barkod']]);
+                    //$stocksdata[$barkod]['piece'] = $guncelAdet;
+                    //echo 'yeni değer'.$stocksdata[$barkod]['piece'].'/';
+                    break; // eşleşen bulundu, döngüden çık
                 }
             }
-            $barkod = $barkod.$data['barkod'].',';
-            $productname = $productname.$data['productname'].',';
-            $piece = $piece.$data['piece'].',';
-            $until = $until.$data['until'].',';
-            $untilprice = $untilprice.$data['untilprice'].',';
-            $kdvrate = $kdvrate.$data['kdvrate'].',';
-            $kdv = $kdv.$data['kdv'].',';
+
+            if (!$bulundu) {
+                echo "<span style='color:red'>STOKTA BU BARKOD YOK: {$data['barkod']}</span><br>";
+            }
+
+            // 3️⃣ Diğer alanları birleştir (virgüllü hale getirmek için)
+            $barkod .= $data['barkod'] . ",";
+            $productname .= $data['productname'] . ",";
+            $piece .= $data['piece'] . ",";
+            $until .= $data['until'] . ",";
+            $untilprice .= $data['untilprice'] . ",";
+            $kdvrate .= $data['kdvrate'] . ",";
+            $kdv .= $data['kdv'] . ",";
         }
+
             $barkod = rtrim($barkod, ',');
             $productname = rtrim($productname, ',');
             $piece = rtrim($piece, ',');
@@ -738,15 +837,14 @@ error_reporting(E_ALL);
 
             if($paystate == 'true'){
                 $totalcash = false;
-                $paystate = $date.'&'.$cash.'&'.$payPrice;
-                $pay = intval($piece) * intval($untilprice);
-                $sql = "INSERT INTO purchaseinvoices(user,date,invoicestate,paystate,customer,taxnumber,taxdate,taxclock,explanation,barkod,productname,piece,unit,
+                $debt = (int) $totalPrice - (int) $payPrice;
+                $sql = "INSERT INTO purchaseinvoices(user,date,invoicestate,debt,customer,taxnumber,taxdate,taxclock,explanation,barkod,productname,piece,unit,
                 unitprice,kdvrate,kdv) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
                 $add = $db->prepare($sql);
                 $add->bindparam(1,$user);
                 $add->bindparam(2,$date);
                 $add->bindparam(3,$state);
-                $add->bindParam(4,$paystate);
+                $add->bindParam(4,$debt);
                 $add->bindparam(5,$customer);
                 $add->bindparam(6,$receiptnumber);
                 $add->bindparam(7,$taxdate);
@@ -760,32 +858,41 @@ error_reporting(E_ALL);
                 $add->bindparam(15,$kdvrate);
                 $add->bindparam(16,$kdv);
                 if($add->execute()) {
+                    //kasalar çekildi
                     $datasql = "SELECT * FROM cashes";
-                    $datacurrents = "SELECT * FROM  currents";
                     $datas = $db->query($datasql);
+                    //cariler çekildi
+                    $datacurrents = "SELECT * FROM  currents";
                     $currents = $db->query($datacurrents);
+
+                    //döngüye sokarak eski kasa tutarını öğreniyoruz
                     foreach($datas as $data){
                         if($data['cashname'] == $cash){
                             $totalcash = $data['cashtotal'];
                             //$totalcash = intval($data['cashtotal']) + intval($piece * $untilprice);
                         }
                     }
-                    $piecearray = explode($piece,',');
-                    $untilpricearray = explode($untilprice,',');
+
+                    $piecearray = explode(',',$piece);
+                    $untilpricearray = explode(',',$untilprice);
                     $arraycount = count($piecearray);
-                    for($i = 0;$i < $arraycount;$i++){
-                        $price = intval($piece[$i]) * intval($untilpricearray[$i]);
-                        $totalcash = intval($totalcash) - $price;
-                    }
-                    
+
+                    echo 'ürün sayısı'.$arraycount.'//';
+
+                    // for($i = 0;$i < $arraycount;$i++){
+                    //     $price = intval($piecearray[$i]) * intval($untilpricearray[$i]);
+                    //     $totalcash = intval($totalcash) - $price;
+                    // }
+
+                    $newcash = $totalcash - $payPrice;
                     $updatSql = "UPDATE cashes SET cashtotal = ? WHERE cashname = ?";
                     $update = $db->prepare($updatSql);
-                    if($update->execute([$totalcash,$cash])){
-                        if($payPrice < $pay){
+                    if($update->execute([$newcash,$cash])){
+                        if($debt > 0){
                             $customer = explode(' - ', $customer);
                             $customer = trim($customer[1]);
 
-                            $debt = intval($pay) - intval($payPrice);
+                            // $debt = intval($pay) - intval($payPrice);
                             $currentsdebt= '';
 
                             foreach($currents as $current){
@@ -801,22 +908,23 @@ error_reporting(E_ALL);
                                 }
                             }
 
-                        }else if($payPrice >= $pay){
+                        }else if($debt == 0){
                             echo true;
                         }
                         
                     }
                 } 
             }else if($paystate == 'false'){
-                $paystate = $date.'&'.$cash.'&'.intval('0');
-                $sql = "INSERT INTO purchaseinvoices(user,date,invoicestate,paystate,customer,taxnumber,taxdate,taxclock,explanation,barkod,productname,piece,unit,
+                echo 'sas';
+                $debt = (int) $totalPrice- (int) $payPrice;
+                $sql = "INSERT INTO purchaseinvoices(user,date,invoicestate,customer,debt,taxnumber,taxdate,taxclock,explanation,barkod,productname,piece,unit,
                 unitprice,kdvrate,kdv) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
                 $add = $db->prepare($sql);
                 $add->bindparam(1,$user);
                 $add->bindparam(2,$date);
                 $add->bindparam(3,$state);
-                $add->bindParam(4,$paystate);
-                $add->bindparam(5,$customer);
+                $add->bindparam(4,$customer);
+                $add->bindparam(5,$debt);
                 $add->bindparam(6,$receiptnumber);
                 $add->bindparam(7,$taxdate);
                 $add->bindparam(8,$taxclock);
@@ -832,8 +940,10 @@ error_reporting(E_ALL);
                     $currentsdatasql = "SELECT * FROM currents";
                     $currentsdata = $db->query($currentsdatasql);
                     $currentsCash = '';
+                    // echo $customer;
                     $customer = explode(' - ', $customer);
                     $customer = trim($customer[1]);
+                    
                     foreach($currentsdata as $data){
                         if($data['identity'] == $customer){
                             $currentsCash = $data['cash'];
@@ -922,8 +1032,8 @@ error_reporting(E_ALL);
         $name = $_POST['name'];
         $currenttype = $_POST['currenttype'];
         $taxadministration = $_POST['taxadministration'];
-        $identity = $_POST['identity'];
-        $email__form = $_POST['email_form'];
+        $identity = $_POST['identity'];   
+        $email__form = $_POST['email__form'];
         $tel = $_POST['tel'];
         $fax = $_POST['fax'];
         $website = $_POST['website'];

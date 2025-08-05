@@ -4,7 +4,7 @@
     class payments{
         private $db;
         public function __construct() {
-            $this->db = new PDO('mysql:host=localhost;dbname=biterrco_forms','biterrco_mehmetbtr733','Mbitter20066002');
+            $this->db = new PDO('mysql:host=localhost;dbname=muhasebe','root','');
         }
         public function makepayTocash($user,$cash,$payedprice){
             $olddata = "SELECT * FROM cashes WHERE  user = ? AND cashname = ?";
@@ -67,19 +67,22 @@
             $olddata = "SELECT * FROM purchaseinvoices WHERE  user = ? AND taxnumber = ?";
             $olddata = $this->db->prepare($olddata);
             $olddata->execute([$user,$taxnumber]);
-            $oldcashtotal = 0;
+            $olddebt = 0;
             foreach($olddata as $data){
-                $oldcashtotal = explode('&',$data['paystate']);
+                if($data['taxnumber'] == $taxnumber){
+                    $olddebt = $data['debt'];
+                }
             }
             
-            $newcashtotal = intval($oldcashtotal[2]) + intval($payedprice);
+            $newdebt = intval($olddebt) - intval($payedprice);
            
-            $newcashtotal = $oldcashtotal[0].'&'.$oldcashtotal[1].'&'.$newcashtotal;
-            $sql = "UPDATE purchaseinvoices SET paystate = ? WHERE user = ? AND taxnumber = ?";
+            $sql = "UPDATE purchaseinvoices SET debt = ? WHERE user = ? AND taxnumber = ?";
             $sql = $this->db->prepare($sql);
             $taxnumber = trim($taxnumber);
-            if($sql->execute([$newcashtotal,$user,$taxnumber])){
-                return $newcashtotal.$user.$taxnumber;
+            if($sql->execute([$newdebt,$user,$taxnumber])){
+                return $newdebt;
+            }else{
+                return false;
             }
         
         }

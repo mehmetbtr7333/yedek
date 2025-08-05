@@ -23,52 +23,52 @@ $main_css_version = filemtime('../../css/main.css');  // Dosyanın son değişti
 
 
 //------------------------------------------------------------//
-$.post('../../settings.php', {
-    state: 'lookall',
-    table: 'come'
-}, function(data) {
-    comeArray = JSON.parse(data);
+// $.post('../../settings.php', {
+//     state: 'lookall',
+//     table: 'come'
+// }, function(data) {
+//     comeArray = JSON.parse(data);
 
-}).done(function() {
-    $.post('../../settings.php', {
-        state: 'lookall',
-        table: 'inn'
-    }, function(data) {
-        inArray = JSON.parse(data);
-    }).done(function() {
-        $.post('../../settings.php', {
-            state: 'lookall',
-            table: 'cashes'
-        }, function(data) {
-            data = JSON.parse(data);
-            data.forEach(function(datas){
-                total = 0;
-                comeTotal = 0;
-                inTotal = 0;
-                inArray.forEach(function(indata){
-                    if(datas['cashname'] == indata['cash'] ){
-                        inTotal += Number(indata['price']);
-                    }
-                });
-                comeArray.forEach(function(comedata){
-                    if(datas['cashname'] == comedata['cash'] ){
-                        comeTotal += Number(comedata['price']);
-                    }
-                });
-                total = inTotal - comeTotal;
-                ///////////////////////GÜNCELLE/////////////////////////////
-                $("tr td[id='"+datas['cashname']+"']").next().text(total);
-                $.post('../../settings.php',{
-                    state:'cashupdate',
-                    cashname:datas['cashname'],
-                    total:total
-                },function(data){
-                    //console.log(data);
-                });
-            });
-        });
-    });
-});
+// }).done(function() {
+//     $.post('../../settings.php', {
+//         state: 'lookall',
+//         table: 'inn'
+//     }, function(data) {
+//         inArray = JSON.parse(data);
+//     }).done(function() {
+//         $.post('../../settings.php', {
+//             state: 'lookall',
+//             table: 'cashes'
+//         }, function(data) {
+//             data = JSON.parse(data);
+//             data.forEach(function(datas){
+//                 total = 0;
+//                 comeTotal = 0;
+//                 inTotal = 0;
+//                 inArray.forEach(function(indata){
+//                     if(datas['cashname'] == indata['cash'] ){
+//                         inTotal += Number(indata['price']);
+//                     }
+//                 });
+//                 comeArray.forEach(function(comedata){
+//                     if(datas['cashname'] == comedata['cash'] ){
+//                         comeTotal += Number(comedata['price']);
+//                     }
+//                 });
+//                 total = inTotal - comeTotal;
+//                 ///////////////////////GÜNCELLE/////////////////////////////
+//                 $("tr td[id='"+datas['cashname']+"']").next().text(total);
+//                 $.post('../../settings.php',{
+//                     state:'cashupdate',
+//                     cashname:datas['cashname'],
+//                     total:total
+//                 },function(data){
+//                     //console.log(data);
+//                 });
+//             });
+//         });
+//     });
+// });
 /////////////////////////////////////////////////////////////////////
 
 $(function(){
